@@ -74,6 +74,10 @@ interfejsu: Podešavanja → Premeštanje na drugu mrežu i drugi Home Assistant
 > podešavanja obavezno promenite **administratorsku lozinku i lozinku pristupne tačke**
 > (Podešavanja → Pristup). Uređaj nije namenjen direktnom izlaganju internetu.
 
+**Zaboravljena lozinka:** u prozoru za prijavu izaberite „Zaboravili ste lozinku?“ i u roku od 60 s kratko
+pritisnite taster BOOT na stanici. Administratorska lozinka i lozinka pristupne tačke se vraćaju na
+podrazumevane, a OLED prikazuje podrazumevanu lozinku. Bez pritiska tastera (fizičkog pristupa) reset nije moguć.
+
 ## Ažuriranje preko Wi-Fi-ja (OTA)
 
 Iz web interfejsa: Sistem → Ažuriranje firmware-a (`firmware.bin` ili `littlefs.bin`).

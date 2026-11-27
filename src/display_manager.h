@@ -38,6 +38,10 @@ bool available();
 // Primenjuje osvetljenje iz konfiguracije (0–100 %; 0 = ekran isključen)
 void applyBrightness();
 
+// Poruka u tri reda preko stranica, prikazuje se durationMs (npr. reset lozinke)
+void showMessage(uint32_t now, const char *row0, const char *row1, const char *row2, uint32_t durationMs);
+void clearMessage(uint32_t now);
+
 // Ekran napretka OTA ažuriranja; crta se odmah (ArduinoOTA blokira glavnu petlju)
 void showOtaProgress(uint8_t percent, const char *what);
 

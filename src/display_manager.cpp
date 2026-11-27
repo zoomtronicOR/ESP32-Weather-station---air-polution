@@ -64,6 +64,10 @@ static uint32_t s_lastShiftMs = 0;
 
 static ConnectionInfo s_conn;
 
+// Poruka koja privremeno zamenjuje stranice (vidi showMessage)
+static bool s_msgActive = false;
+static uint32_t s_msgUntilMs = 0;
+
 static bool detect() {
     for (uint8_t addr : {0x3C, 0x3D}) {
         if (i2c_bus::probe(Wire, addr)) {
@@ -330,6 +334,26 @@ void setConnectionInfo(const ConnectionInfo &info, uint32_t now) {
     }
 }
 
+// Sadržaj poruke; Content je definisan iznad, pa se čuva ovde
+static Content s_msg;
+
+void showMessage(uint32_t now, const char *row0, const char *row1, const char *row2, uint32_t durationMs) {
+    s_msg = {};
+    setRow(s_msg, 0, "", row0);
+    setRow(s_msg, 1, "", row1);
+    setRow(s_msg, 2, "", row2);
+    s_msgActive = true;
+    s_msgUntilMs = now + durationMs;
+    s_lastRefreshMs = 0;  // odmah osvežiti
+}
+
+void clearMessage(uint32_t now) {
+    (void)now;
+    if (!s_msgActive) return;
+    s_msgActive = false;
+    s_lastRefreshMs = 0;
+}
+
 void showConnection(uint32_t now) {
     if (s_screen == Screen::Splash) return;
     s_screen = Screen::Connection;
@@ -412,6 +436,10 @@ void update(uint32_t now) {
         s_shiftX ^= 1;
     }
 
+    if (s_msgActive && (int32_t)(now - s_msgUntilMs) >= 0) {
+        s_msgActive = false;  // poruka je istekla: odmah se vraćaju stranice
+        changed = true;
+    }
     if (!changed && s_lastRefreshMs != 0 && now - s_lastRefreshMs < OLED_REFRESH_MS) {
         return;
     }
@@ -426,7 +454,9 @@ void update(uint32_t now) {
     }
 
     Content c = {};
-    switch (s_screen) {
+    if (s_msgActive) {
+        c = s_msg;
+    } else switch (s_screen) {
         case Screen::Splash:     buildSplash(c); break;
         case Screen::Connection: buildConnection(c); break;
         case Screen::Rotation:

@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include <esp_task_wdt.h>
 
+#include "access_recovery.h"
 #include "air_quality.h"
 #include "alarm_manager.h"
 #include "led_manager.h"
@@ -46,7 +47,8 @@ static void handleBootButton(uint32_t now) {
         if (down) {
             s_bootLongHandled = false;
         } else if (!s_bootLongHandled && heldMs < 1000) {
-            display_manager::showConnection(now);
+            // Kratak pritisak potvrđuje reset lozinke ako je zatražen iz web interfejsa
+            if (!access_recovery::confirm(now)) display_manager::showConnection(now);
         }
     }
     if (s_bootButtonDown && !s_bootLongHandled && now - s_bootButtonChangeMs >= WIFI_PORTAL_BUTTON_MS) {
@@ -195,6 +197,7 @@ void loop() {
     storage_manager::update(now);
     alarm_manager::update(now);
     led_manager::update(now);
+    access_recovery::update(now);
 
     wifi_manager::update(now);
     time_manager::update(now, wifi_manager::connected());

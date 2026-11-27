@@ -3,7 +3,7 @@
 // Osnovni parametri firmware-a
 
 #define DEVICE_NAME       "esp32_r201"
-#define FW_VERSION        "0.8.1"
+#define FW_VERSION        "0.8.2"
 
 #define SERIAL_BAUD       115200
 
@@ -63,6 +63,8 @@
 #define WIFI_BACKOFF_MAX_MS     300000  // ... najviše 5 min
 #define WIFI_PORTAL_TIMEOUT_MS  300000  // portal se gasi posle 5 min ako postoji sačuvana mreža
 #define WIFI_PORTAL_BUTTON_MS   5000    // dug pritisak tastera BOOT ručno pokreće portal
+#define PASSWORD_RESET_WINDOW_MS 60000  // reset lozinke iz web interfejsa: rok za potvrdu tasterom BOOT
+#define PASSWORD_RESET_SHOW_MS   60000  // koliko dugo OLED prikazuje podrazumevanu lozinku posle reseta
 
 // MQTT (specifikacija §8.5)
 #define MQTT_RECONNECT_MS       10000   // pauza između pokušaja povezivanja na broker

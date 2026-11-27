@@ -116,11 +116,48 @@ function login() {
     errEl.textContent = '';
     pass.value = '';
 
+    const resetEl = $('#login-reset');
+    resetEl.hidden = true;
+    let resetTimer = null;
+    const stopReset = () => { clearInterval(resetTimer); resetTimer = null; };
+
     const finish = (result) => {
+      stopReset();
       form.onsubmit = null;
       $('#login-cancel').onclick = null;
+      $('#login-forgot').onclick = null;
       dlg.close();
       resolve(result);
+    };
+
+    // Zaboravljena lozinka: potvrda tasterom BOOT na stanici (fizički pristup)
+    $('#login-forgot').onclick = async () => {
+      stopReset();
+      resetEl.hidden = false;
+      try {
+        const res = await fetch('/api/v1/auth/reset', { method: 'POST' });
+        if (!res.ok) throw new Error();
+      } catch (e) {
+        resetEl.textContent = 'Uređaj nije dostupan.';
+        return;
+      }
+      const poll = async () => {
+        try {
+          const st = await (await fetch('/api/v1/auth/reset')).json();
+          if (st.done) {
+            stopReset();
+            resetEl.innerHTML = '<b>Lozinke su vraćene na podrazumevane.</b> Podrazumevana lozinka je prikazana na OLED-u stanice. '
+              + 'Prijavite se njom, pa postavite novu u Podešavanja - Pristup.';
+          } else if (st.waiting) {
+            resetEl.innerHTML = `Na stanici kratko pritisnite taster <b>BOOT</b> - preostalo ${st.seconds_left} s.`;
+          } else {
+            stopReset();
+            resetEl.textContent = 'Zahtev je istekao bez potvrde tasterom BOOT. Lozinka nije promenjena.';
+          }
+        } catch (e) { /* sledeći pokušaj */ }
+      };
+      await poll();
+      resetTimer = setInterval(poll, 1000);
     };
     $('#login-cancel').onclick = () => finish(false);
     form.onsubmit = async (ev) => {
@@ -630,10 +667,12 @@ async function pageSettings(main) {
           placeholder="${c.admin_password_set ? 'lozinka je podešena' : 'još se koristi lozinka pristupne tačke'}"></label>
         <label>Nova lozinka pristupne tačke (portal)<input name="ap_password" type="password" minlength="8" maxlength="63" autocomplete="new-password"
           placeholder="${c.ap_password_custom ? 'promenjena' : 'podrazumevana, prikazuje se na OLED-u'}"></label>
+        <p class="muted small">Zaboravljena lozinka: u prozoru za prijavu izaberite "Zaboravili ste lozinku?" i u roku od 60 s
+          kratko pritisnite taster BOOT na stanici. Obe lozinke se vraćaju na podrazumevane, a podrazumevana se prikazuje na OLED-u.</p>
         <div class="row-end"><button class="btn" type="submit">Sačuvaj</button></div>
       </form>
     </div>
-    <div class="panel guide"><h3>Premeštanje na drugu mrežu i drugi Home Assistant</h3>
+    <div class="panel guide"><h3>Uputstvo: premeštanje stanice i zaboravljena lozinka</h3>
       <p class="muted small">Merenja i istorija se čuvaju na samoj stanici i ostaju sačuvani posle premeštanja.</p>
       <h4>1. Pre polaska, na staroj lokaciji (preporučeno)</h4>
       <ol>
@@ -662,7 +701,16 @@ async function pageSettings(main) {
           korisničko ime i lozinku, pa sačuvajte.</li>
         <li>Uređaj se preko MQTT Discovery sam pojavljuje u Home Assistant-u sa svim senzorima, alarmima i LED indikatorom.</li>
       </ol>
-      <h4>4. Ostalo</h4>
+      <h4>4. Zaboravljena lozinka</h4>
+      <ol>
+        <li>U prozoru za prijavu (ikonica katanca gore desno) kliknite <b>Zaboravili ste lozinku?</b>.</li>
+        <li>OLED prikazuje "Reset lozinke? Pritisnite BOOT" i odbrojava 60 s. U tom roku kratko pritisnite taster <b>BOOT</b> na stanici.</li>
+        <li>Administratorska lozinka i lozinka pristupne tačke se vraćaju na podrazumevane, a OLED 60 s prikazuje podrazumevanu lozinku.</li>
+        <li>Prijavite se kao <b>admin</b> tom lozinkom i odmah postavite novu u kartici Pristup iznad
+          (i u <code>secrets/ota.ini</code>, ako firmware ažurirate sa računara).</li>
+      </ol>
+      <p class="muted small">Bez pritiska tastera BOOT zahtev ističe i lozinka ostaje ista, pa reset nije moguć bez fizičkog pristupa stanici.</p>
+      <h4>5. Ostalo</h4>
       <ul>
         <li>Vreme se samo sinhronizuje preko NTP-a čim stanica dobije internet.</li>
         <li>Ako firmware ažurirate sa računara (PlatformIO), u <code>secrets/ota.ini</code> promenite <code>host</code> na novu IP adresu.</li>

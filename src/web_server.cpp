@@ -9,6 +9,7 @@
 #include <esp_flash.h>
 #include <sys/time.h>
 
+#include "access_recovery.h"
 #include "air_quality.h"
 #include "alarm_manager.h"
 #include "led_manager.h"
@@ -1259,6 +1260,19 @@ void begin() {
     s_server.on("/api/v1/mqtt", HTTP_POST, handleMqttPost);
     s_server.on("/api/v1/system/coredump", HTTP_GET, handleCoreDump);  // pre roditeljske rute
     s_server.on("/api/v1/system", HTTP_GET, handleSystem);
+    // Reset zaboravljene lozinke: bez prijave, ali se mora potvrditi tasterom BOOT na uređaju
+    s_server.on("/api/v1/auth/reset", HTTP_GET, [](AsyncWebServerRequest *req) {
+        JsonDocument doc;
+        uint32_t now = millis();
+        doc["waiting"] = access_recovery::waiting();
+        doc["seconds_left"] = access_recovery::secondsLeft(now);
+        doc["done"] = access_recovery::recentlyDone(now);
+        sendJson(req, doc);
+    });
+    s_server.on("/api/v1/auth/reset", HTTP_POST, [](AsyncWebServerRequest *req) {
+        access_recovery::requestFromWeb();
+        sendOk(req, "Na stanici kratko pritisnite taster BOOT u roku od 60 s.");
+    });
     s_server.on("/api/v1/auth", HTTP_POST, [](AsyncWebServerRequest *req) {
         if (requireAuth(req)) sendOk(req, "Prijava uspešna.");
     });
